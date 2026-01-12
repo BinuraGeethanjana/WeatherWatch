@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Weather Summary</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg1:#0f172a;--bg2:#0b3d91;--card:#0b1220;--accent:#67e8f9;--muted:#94a3b8}
+        *{box-sizing:border-box;font-family:'Poppins',system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+        body{margin:0;min-height:100vh;background:linear-gradient(120deg,var(--bg1),var(--bg2));color:#e6f0ff;display:flex;align-items:center;justify-content:center;padding:32px}
+        .wrap{width:100%;max-width:980px}
+        header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+        .brand{display:flex;gap:12px;align-items:center}
+        .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#22c1c3,#4facfe);display:flex;align-items:center;justify-content:center;font-weight:700;color:#002}
+        h1.title{font-size:20px;margin:0}
+        p.lead{margin:0;color:var(--muted);font-size:13px}
+
+        .card{background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));border-radius:16px;padding:22px;box-shadow:0 8px 30px rgba(2,6,23,0.6);display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:center}
+
+        .search{background:rgba(255,255,255,0.02);padding:14px;border-radius:12px}
+        form{display:flex;flex-direction:column;gap:12px}
+        .form-row{display:flex;gap:10px}
+        input[type="text"]{flex:1;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+        button{background:var(--accent);color:#042;border:none;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+
+        .weather-main{padding:14px}
+        .weather-header{display:flex;align-items:center;gap:18px}
+        .icon{width:96px;height:96px;background:rgba(255,255,255,0.03);border-radius:14px;display:flex;align-items:center;justify-content:center}
+        .temp{font-size:42px;margin:0}
+        .meta{color:var(--muted);margin-top:6px}
+
+        .stats{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+        .stat{background:rgba(255,255,255,0.02);Padding:10px 12px;border-radius:10px;min-width:110px;text-align:center}
+        .stat b{display:block;font-size:14px}
+
+        footer{margin-top:14px;color:var(--muted);font-size:12px;text-align:center}
+
+        @media (max-width:880px){.card{grid-template-columns:1fr;}}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+                <div class="brand">
+                <div class="logo"><img src="{% static 'assets/W.png' %}" alt="W logo" style="width:100%;height:100%;border-radius:12px;object-fit:contain"></div>
+                <div>
+                    <h1 class="title">Weather Watch</h1>
+                    <p class="lead">Know the weather before it knows you</p>
+                </div>
+            </div>
+            <div class="lead">Live data</div>
+        </header>
+
+        <main class="card" role="main">
+            <div class="search">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="form-row">
+                        {{ form.as_p }}
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:6px">
+                        <button type="submit">Get Weather</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="weather-main">
+                {% if error %}
+                <div style="background:#ffebe6;color:#7a0b00;padding:12px;border-radius:10px;margin-bottom:12px;border:1px solid rgba(250,80,60,0.12);">
+                    <strong style="display:block;margin-bottom:6px">Could not find location</strong>
+                    <div style="font-size:13px;color:rgba(255,255,255,0.9)">{{ error }}</div>
+                </div>
+                {% endif %}
+                {% if city and weather %}
+                <div class="weather-header">
+                    <div class="icon">
+                        <img src="{{ weather.current.condition.icon }}" alt="Weather Icon" style="width:72px;height:72px;object-fit:contain">
+                    </div>
+                    <div>
+                        <p style="margin:0;color:var(--muted);font-size:13px">Weather in</p>
+                        <h2 style="margin:0">{{ city }}</h2>
+                        <p class="meta">{{ weather.location.region }}, {{ weather.location.country }}</p>
+                    </div>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:20px;margin-top:12px">
+                    <div>
+                        <p class="temp"><span class="temp-val" data-c="{{ weather.current.temp_c }}" data-f="{{ weather.current.temp_f }}">{{ weather.current.temp_c }}</span> °<span class="unit-label">C</span></p>
+                        <p class="meta">{{ weather.current.condition.text }}</p>
+                    </div>
+                    <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+                        <small style="color:var(--muted)">Units</small>
+                        <button id="btn-c" type="button" style="padding:6px 10px;border-radius:8px;border:none;cursor:pointer">C</button>
+                        <button id="btn-f" type="button" style="padding:6px 10px;border-radius:8px;border:none;cursor:pointer">F</button>
+                    </div>
+                </div>
+
+                <div class="stats">
+                    <div class="stat"><b>Humidity</b>{{ weather.current.humidity }} %</div>
+                    <div class="stat"><b>Wind</b><span class="wind-val" data-kph="{{ weather.current.wind_kph }}" data-mph="{{ weather.current.wind_mph }}">{{ weather.current.wind_kph }}</span> <span class="speed-unit">kph</span></div>
+                    <div class="stat"><b>Gust</b><span class="gust-val" data-kph="{{ weather.current.gust_kph }}" data-mph="{{ weather.current.gust_mph }}">{{ weather.current.gust_kph }}</span> <span class="speed-unit">kph</span></div>
+                    <div class="stat"><b>Feels Like</b><span class="feels-val" data-c="{{ weather.current.feelslike_c }}" data-f="{{ weather.current.feelslike_f }}">{{ weather.current.feelslike_c }}</span> °<span class="unit-label">C</span></div>
+                    <div class="stat"><b>Pressure</b>{{ weather.current.pressure_mb }} mb</div>
+                    <div class="stat"><b>Precip</b>{{ weather.current.precip_mm }} mm</div>
+                    <div class="stat"><b>Visibility</b>{{ weather.current.vis_km }} km</div>
+                    <div class="stat"><b>Cloud</b>{{ weather.current.cloud }} %</div>
+                    <div class="stat"><b>UV</b>{{ weather.current.uv }}</div>
+                </div>
+                {% else %}
+                <p style="color:var(--muted);">Enter a city and press "Get Weather" to see details.</p>
+                {% endif %}
+
+                {% if weather and weather.forecast and weather.forecast.forecastday %}
+                <section style="margin-top:18px">
+                    <h3 style="margin:0 0 10px 0">3-Day Forecast</h3>
+                    <div style="display:flex;gap:12px;overflow:auto;padding-bottom:6px">
+                        {% for day in weather.forecast.forecastday %}
+                        <div style="min-width:140px;background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;text-align:center">
+                            <div style="font-size:13px;color:var(--muted)">{{ day.date }}</div>
+                            <img src="{{ day.day.condition.icon }}" alt="{{ day.day.condition.text }}" style="width:64px;height:64px;object-fit:contain">
+                            <div style="margin-top:6px">{{ day.day.condition.text }}</div>
+                            <div style="margin-top:6px">
+                                <div><span class="dmax" data-c="{{ day.day.maxtemp_c }}" data-f="{{ day.day.maxtemp_f }}">{{ day.day.maxtemp_c }}</span>° / <span class="dmin" data-c="{{ day.day.mintemp_c }}" data-f="{{ day.day.mintemp_f }}">{{ day.day.mintemp_c }}</span>° <span class="unit-label">C</span></div>
+                                <div style="color:var(--muted);font-size:13px;margin-top:6px">Precip: {{ day.day.totalprecip_mm }} mm</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+
+                <footer>Data provided by weatherapi.com</footer>
+            </div>
+        </main>
+    </div>
+</body>
+<script>
+(function(){
+    function setUnit(u){
+        document.querySelectorAll('[data-c][data-f]').forEach(function(el){ el.textContent = (u==='C'? el.dataset.c : el.dataset.f); });
+        document.querySelectorAll('[data-kph][data-mph]').forEach(function(el){ el.textContent = (u==='C'? el.dataset.kph : el.dataset.mph); });
+        document.querySelectorAll('.unit-label').forEach(function(el){ el.textContent = (u==='C'? 'C' : 'F'); });
+        document.querySelectorAll('.speed-unit').forEach(function(el){ el.textContent = (u==='C'? 'kph' : 'mph'); });
+    }
+    var btnC = document.getElementById('btn-c');
+    var btnF = document.getElementById('btn-f');
+    if(btnC && btnF){
+        btnC.addEventListener('click', function(){ setUnit('C'); btnC.style.opacity=1; btnF.style.opacity=0.6; });
+        btnF.addEventListener('click', function(){ setUnit('F'); btnF.style.opacity=1; btnC.style.opacity=0.6; });
+        // initialize
+        btnC.style.opacity=1; btnF.style.opacity=0.6; setUnit('C');
+    }
+})();
+</script>
+</html>
